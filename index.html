@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Virtual Chemistry Lab · VCL</title>
+<meta name="theme-color" content="#08131b"><meta name="description" content="大学级虚拟化学实验室交互原型"><link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{--bg:#08131b;--panel:rgba(12,25,35,.92);--line:rgba(170,205,220,.18);--cyan:#7bd8e8;--muted:#9db2bd;--white:#edf6f8;--gold:#e9c77a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:Inter,"Segoe UI",Arial,sans-serif}
+#scene{position:absolute;inset:0}canvas{display:block}
+.top{position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+.brand,.topright{pointer-events:auto;background:rgba(7,18,26,.76);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:13px;padding:10px 14px}
+.brand strong{letter-spacing:.13em;font-size:12px}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:3px;letter-spacing:.12em}
+.topright{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:#66d6a5;display:inline-block;box-shadow:0 0 10px #66d6a5}
+.panel{position:absolute;top:82px;bottom:18px;width:300px;background:var(--panel);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:16px;padding:16px;overflow:auto;box-shadow:0 18px 60px #0005}
+.left{left:16px}.right{right:16px;width:320px}
+.kicker{font-size:9px;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;margin-bottom:7px}
+h1{font-size:20px;margin:0 0 8px;font-weight:600}h2{font-size:13px;margin:18px 0 10px;color:#dcecf0}
+.sub{font-size:11px;color:var(--muted);line-height:1.55}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.stat{background:#ffffff08;border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat b{font-size:17px;display:block;font-weight:600}.stat span{font-size:9px;color:var(--muted)}
+.item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid transparent;border-radius:10px;cursor:pointer;margin:4px 0;background:#ffffff05}
+.item:hover,.item.active{border-color:#70cbdc66;background:#75d6e510}
+.ico{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#8bd9e51a;font-size:17px}
+.item b{display:block;font-size:11px}.item small{font-size:9px;color:var(--muted)}
+button,select{font:inherit;color:var(--white);background:#173342;border:1px solid #5b9aaa66;border-radius:9px;padding:9px 11px;cursor:pointer}
+button:hover{background:#205064}button.primary{background:#1b6879;border-color:#6cc6d5}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.pill{font-size:9px;border:1px solid var(--line);padding:5px 8px;border-radius:99px;color:var(--muted)}
+.rule{height:1px;background:var(--line);margin:14px 0}
+label{display:block;font-size:10px;color:var(--muted);margin:12px 0 6px}
+input[type=range]{width:100%;accent-color:#70cfdf}
+.value{float:right;color:var(--white);font-variant-numeric:tabular-nums}
+#readout{background:#07141c;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+#readout strong{font-size:22px;color:var(--cyan)}#readout small{color:var(--muted);font-size:10px}
+#chart{width:100%;height:104px;margin-top:8px}
+#toast{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#0c2632ee;border:1px solid #69b9c866;border-radius:10px;padding:10px 14px;font-size:11px;opacity:0;transition:.25s;pointer-events:none}
+#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:10px;color:#d1e1e5;background:#07141cbf;border:1px solid var(--line);padding:8px 12px;border-radius:99px;white-space:nowrap}
+#modal{position:absolute;inset:0;background:#02080dcc;display:none;place-items:center;padding:20px}
+.modalbox{max-width:460px;background:#10232e;border:1px solid var(--line);border-radius:16px;padding:22px}
+@media(max-width:800px){.panel{width:calc(50% - 22px);top:auto;bottom:64px;max-height:42vh;padding:11px}.left{left:10px}.right{right:10px}.top{top:8px;left:10px;right:10px}.brand{padding:8px 10px}.topright{padding:8px;font-size:9px}.brand strong{font-size:10px}.brand small{font-size:8px}h1{font-size:16px}.statgrid{gap:5px}.stat{padding:7px}.stat b{font-size:14px}#hint{bottom:8px;font-size:9px}.item{padding:7px;gap:6px}.ico{width:26px;height:26px}}
+@media(max-width:480px){.panel{width:calc(50% - 16px);max-height:40vh;bottom:55px}.left{left:8px}.right{right:8px;width:calc(50% - 16px)}.topright .hide-mobile{display:none}.sub{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="top">
+ <div class="brand"><strong>VCL / VIRTUAL CHEMISTRY LAB</strong><small>UNIVERSITY TEACHING & RESEARCH ENVIRONMENT · V1.0</small></div>
+ <div class="topright"><span class="dot"></span> SIMULATION ONLINE <span class="hide-mobile">· WEBGL · RESPONSIVE</span> <button id="installApp" style="display:none;padding:5px 8px">安装</button></div>
+</div>
+<aside class="panel left">
+ <div class="kicker">Laboratory overview</div><h1>综合化学实验室</h1>
+ <div class="sub">虚拟教学环境 · 交互式实验台<br>选择左侧仪器或点击三维场景中的设备查看信息。</div>
+ <div class="statgrid">
+  <div class="stat"><b>06</b><span>实验功能区</span></div><div class="stat"><b id="toolCount">08</b><span>可交互仪器</span></div>
+  <div class="stat"><b>25°C</b><span>环境温度（示意）</span></div><div class="stat"><b>V1.0</b><span>原型版本</span></div>
+ </div>
+ <h2>实验设备目录</h2>
+ <div class="item active" data-tool="beaker"><div class="ico">⚗</div><div><b>烧杯 / Beaker</b><small>溶液配制与混合容器</small></div></div>
+ <div class="item" data-tool="flask"><div class="ico">⚱</div><div><b>锥形瓶 / Erlenmeyer Flask</b><small>滴定与反应观察</small></div></div>
+ <div class="item" data-tool="burette"><div class="ico">▥</div><div><b>滴定管 / Burette</b><small>体积读数与滴加模拟</small></div></div>
+ <div class="item" data-tool="pipette"><div class="ico">╱</div><div><b>移液器 / Pipette</b><small>定量取样工具</small></div></div>
+ <div class="item" data-tool="balance"><div class="ico">⚖</div><div><b>分析天平 / Balance</b><small>质量读数界面</small></div></div>
+ <div class="item" data-tool="hood"><div class="ico">▤</div><div><b>通风橱 / Fume Hood</b><small>局部排风安全设施</small></div></div>
+ <div class="item" data-tool="spectro"><div class="ico">▣</div><div><b>分光光度计 / UV-Vis</b><small>吸光度与光谱分析</small></div></div>
+ <div class="item" data-tool="hotplate"><div class="ico">♨</div><div><b>磁力搅拌加热板</b><small>温度与搅拌状态</small></div></div>
+ <div class="rule"></div><div class="sub">提示：这是可运行的前端原型。当前化学数据为教学演示模型，不用于真实实验操作或科研预测。</div>
+</aside>
+<aside class="panel right">
+ <div class="kicker">Experiment workspace</div><h1>酸碱滴定模拟</h1>
+ <div class="sub">教学演示：强酸–强碱滴定曲线。通过虚拟滴加量观察 pH 变化与等当点附近的跃迁。</div>
+ <div class="rule"></div>
+ <div class="row"><span class="pill">EXP-001</span><span class="pill">分析化学</span><span class="pill">教学模型</span></div>
+ <label>虚拟滴加体积 <span class="value" id="volLabel">0.00 mL</span></label>
+ <input id="volume" type="range" min="0" max="50" step=".25" value="0">
+ <div id="readout"><small>当前模拟 pH</small><br><strong id="ph">1.00</strong><br><small id="state">初始状态 · 尚未滴加</small></div>
+ <canvas id="chart" width="600" height="210"></canvas>
+ <div class="row"><button class="primary" id="add">+ 滴加 1.00 mL</button><button id="reset">重置实验</button></div>
+ <h2>实验参数</h2>
+ <div class="sub">模型参数（仅用于曲线演示）</div>
+ <label>初始酸液浓度 <span class="value">0.100 mol/L</span></label>
+ <label>初始酸液体积 <span class="value">25.00 mL</span></label>
+ <label>滴定碱液浓度 <span class="value">0.100 mol/L</span></label>
+ <div class="rule"></div>
+ <h2>仪器信息</h2><div class="sub" id="info">硼硅玻璃烧杯。用于溶液盛装、混合和观察。本场景中的器皿为程序化几何模型。</div>
+ <div class="rule"></div><button id="report" style="width:100%">生成实验摘要</button>
+</aside>
+<div id="hint">拖动旋转视角 · 滚轮缩放 · 点击器材查看信息</div><div id="toast"></div>
+<div id="modal"><div class="modalbox"><div class="kicker">Experiment report</div><h1>实验摘要</h1><div id="reportText" class="sub"></div><div class="row" style="margin-top:18px"><button id="copy">复制摘要</button><button id="close" class="primary">关闭</button></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const host=document.querySelector('#scene');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb5c1);scene.fog=new THREE.Fog(0x9eb5c1,17,34);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.position.set(8,7,11);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.3,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=5;controls.maxDistance=19;
+scene.add(new THREE.HemisphereLight(0xe4f4ff,0x53616b,2.1));
+const key=new THREE.DirectionalLight(0xfff2dc,3.0);key.position.set(-5,10,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+const fill=new THREE.DirectionalLight(0xb8e6ff,1.1);fill.position.set(6,5,-6);scene.add(fill);
+const mat=(color,rough=.55,metal=0,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,transparent,opacity});
+const floorMat=mat(0x84949a,.85),wallMat=mat(0xd7e0df,.9),cabMat=mat(0xe6ece9,.55),darkMat=mat(0x263941,.35),steel=mat(0x9aa9ad,.25,.78),glass=new THREE.MeshPhysicalMaterial({color:0xd9f5f7,roughness:.08,metalness:0,transmission:.92,thickness:.12,transparent:true,opacity:.42}),blue=mat(0x2786a6,.25),wood=mat(0x9a8064,.5);
+function box(w,h,d,m,x,y,z,cast=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+function cyl(rt,rb,h,m,x,y,z,seg=32){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function label(text,x,y,z){let c=document.createElement('canvas');c.width=512;c.height=128;let ctx=c.getContext('2d');ctx.fillStyle='#16323d';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e9f4f5';ctx.font='bold 38px Arial';ctx.fillText(text,22,78);let t=new THREE.CanvasTexture(c);let m=new THREE.MeshBasicMaterial({map:t,transparent:true});let p=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),m);p.position.set(x,y,z);scene.add(p)}
+// Room shell
+box(22,.25,20,floorMat,0,-.15,0);box(22,7,.22,wallMat,0,3.35,-9.8);box(.22,7,20,wallMat,-10.9,3.35,0);box(.22,7,20,wallMat,10.9,3.35,0);
+for(let i=-8;i<=8;i+=4){box(3.2,1.7,.12,mat(0x9fc4cf,.18),i,4.3,-9.65,false);box(3.2,.12,.18,steel,i,5.18,-9.55,false)}
+// ceiling lights
+for(let x=-6;x<=6;x+=6){box(2.6,.08,.7,mat(0xffffff,.2),x,6.5,-2,false)}
+// rear benches and cabinets
+for(let x=-7;x<=7;x+=3.5){box(3.1,.18,1.3,darkMat,x,.95,-6.9);box(3.1,.12,1.3,wood,x,1.12,-6.9);for(let dx of [-1.25,1.25])box(.12,.9,.12,steel,x+dx,.45,-6.9)}
+// central island
+box(7,.22,2.2,darkMat,0,1.15,0);box(7,.14,2.2,mat(0xd5d9d5,.3),0,1.32,0);
+for(let x of [-3.1,3.1])for(let z of [-.8,.8])box(.18,1.2,.18,steel,x,.55,z);
+box(7,.8,.12,cabMat,0,.55,1.0);for(let x=-2.5;x<=2.5;x+=1.25)box(.035,.45,.015,steel,x,.55,1.07,false);
+// sinks
+for(let x of [-7,7]){box(1.7,.12,1.2,steel,x,1.25,-3.5);box(1.3,.06,.8,darkMat,x,1.34,-3.5);cyl(.04,.04,.9,steel,x,1.75,-4.05);}
+// fume hood
+box(3,2.2,1.2,cabMat,-7,2.25,-7.6);box(2.8,.08,1.1,steel,-7,1.25,-7.0);box(2.8,1.15,.06,glass,-7,2.55,-7.0);box(3.1,.12,1.25,steel,-7,3.4,-7.6);label('FUME HOOD',-8.1,3.7,-7.1);
+// cabinets on right
+for(let y of [1.3,2.5,3.7])box(2.8,.09,.7,steel,8,y,-7.5);
+for(let y of [1.8,3.0])box(2.8,.08,.7,cabMat,8,y,-7.5);
+// glassware factory
+const interact=[];
+function mark(obj,id,info){obj.userData={id,info};interact.push(obj);return obj}
+function beaker(x,z,s=1){let g=new THREE.Group();g.position.set(x,1.42,z);scene.add(g);let body=new THREE.Mesh(new THREE.CylinderGeometry(.36*s,.31*s,.85*s,48,1,true),glass);body.position.y=.43*s;g.add(body);let base=new THREE.Mesh(new THREE.CylinderGeometry(.31*s,.31*s,.035*s,48),glass);base.position.y=.015*s;g.add(base);let rim=new THREE.Mesh(new THREE.TorusGeometry(.36*s,.018*s,10,48),glass);rim.rotation.x=Math.PI/2;rim.position.y=.86*s;g.add(rim);let liquid=new THREE.Mesh(new THREE.CylinderGeometry(.32*s,.30*s,.22*s,40),new THREE.MeshPhysicalMaterial({color:0x55b9d0,transparent:true,opacity:.65,roughness:.1}));liquid.position.y=.15*s;g.add(liquid);return mark(g,'beaker','硼硅玻璃烧杯：用于溶液盛装、混合和观察。点击设备目录可查看用途。')}
+function flask(x,z){let g=new THREE.Group();g.position.set(x,1.43,z);scene.add(g);let b=new THREE.Mesh(new THREE.SphereGeometry(.43,40,24),glass);b.scale.set(1,1.12,1);b.position.y=.43;g.add(b);let neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.52,32),glass);neck.position.y=1.12;g.add(neck);let liquid=new THREE.Mesh(new THREE.SphereGeometry(.35,32,20),new THREE.MeshPhysicalMaterial({color:0xd7a4d5,transparent:true,opacity:.55}));liquid.scale.set(1,.4,1);liquid.position.y=.18;g.add(liquid);return mark(g,'flask','锥形瓶：适用于混合、滴定和反应观察。')}
+function burette(x,z){let g=new THREE.Group();g.position.set(x,1.4,z);scene.add(g);let tube=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,2.0,20),glass);tube.position.y=1.05;g.add(tube);let liq=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.3,16),blue);liq.position.y=1.25;g.add(liq);let tap=box(.38,.07,.07,steel,x,1.9,z);let tip=new THREE.Mesh(new THREE.ConeGeometry(.035,.22,16),glass);tip.position.y=-.05;g.add(tip);return mark(g,'burette','滴定管：用于精确测量和控制液体体积。本原型将体积控制连接到教学滴定模型。')}
+function pipette(x,z){let g=new THREE.Group();g.position.set(x,1.9,z);scene.add(g);let shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.025,1.25,16),glass);shaft.rotation.z=-.18;g.add(shaft);let bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),blue);bulb.position.y=.55;g.add(bulb);return mark(g,'pipette','移液工具：用于定量转移液体。模型仅展示器具外观。')}
+function balance(x,z){let g=new THREE.Group();g.position.set(x,1.45,z);scene.add(g);let base=new THREE.Mesh(new THREE.BoxGeometry(.9,.18,.65),darkMat);g.add(base);let pan=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.025,32),steel);pan.position.y=.12;g.add(pan);let screen=box(.32,.16,.04,blue,x,1.7,z+.25);return mark(g,'balance','分析天平：用于高精度质量测量。当前为外观交互模型，尚未接入称量误差模型。')}
+function spectro(x,z){let g=new THREE.Group();g.position.set(x,1.42,z);scene.add(g);let body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.7,.8),cabMat);body.position.y=.35;g.add(body);let screen=box(.38,.25,.025,blue,x,1.95,z+.41);return mark(g,'spectro','紫外-可见分光光度计：后续将加入吸光度、波长和朗伯-比尔定律演示。')}
+function hotplate(x,z){let g=new THREE.Group();g.position.set(x,1.45,z);scene.add(g);let base=new THREE.Mesh(new THREE.BoxGeometry(.9,.18,.7),darkMat);g.add(base);let top=new THREE.Mesh(new THREE.BoxGeometry(.72,.06,.58),steel);top.position.y=.12;g.add(top);let knob=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.06,24),blue);knob.rotation.x=Math.PI/2;knob.position.set(.25,-.03,.37);g.add(knob);return mark(g,'hotplate','磁力搅拌加热板：后续将加入温度、转速和加热曲线的教学模拟。')}
+const objects=[beaker(-2.3,-.1,1),flask(-.7,-.1),burette(1.0,-.1),pipette(2.3,-.1),balance(-5.8,-6.8),spectro(4.8,-6.8),hotplate(2.7,-6.8)];
+// reagent bottles
+for(let i=0;i<5;i++){let x=-5.8+i*1.05;let b=cyl(.17,.2,.48,glass,x,1.55,-6.8);cyl(.07,.07,.16,steel,x,1.87,-6.8,20);box(.22,.13,.015,mat([0x4b9cbd,0xdaa95e,0x6eaa83,0xb17ca6,0xd2d6d0][i]),x,1.53,-6.59,false)}
+// stools
+for(let x of [-4,4]){cyl(.42,.42,.12,blue,x,.55,2.3);cyl(.07,.07,.55,steel,x,.22,2.3)}
+// ceiling duct and floor lines
+box(1.0,.35,13,steel,9.4,5.7,-1);for(let z=-7;z<7;z+=2)box(.06,.01,1.2,mat(0xb6c4c6),-9.5,.005,z,false);
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let selected=null;
+function choose(id){document.querySelectorAll('.item').forEach(e=>e.classList.toggle('active',e.dataset.tool===id));const map={beaker:'硼硅玻璃烧杯：用于溶液盛装、混合和观察。',flask:'锥形瓶：适用于混合、滴定和反应观察。',burette:'滴定管：用于精确测量和控制液体体积。',pipette:'移液工具：用于定量转移液体。',balance:'分析天平：用于高精度质量测量。',hood:'通风橱：通过局部排风降低实验人员接触挥发性物质的风险。',spectro:'紫外-可见分光光度计：测量样品在指定波长下的吸光度。',hotplate:'磁力搅拌加热板：用于受控加热与搅拌。'};document.querySelector('#info').textContent=map[id]||'实验设备';toast('已选择：'+id.toUpperCase())}
+document.querySelectorAll('.item').forEach(e=>e.addEventListener('click',()=>choose(e.dataset.tool)));
+renderer.domElement.addEventListener('pointerdown',e=>{let r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(interact,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.id)o=o.parent;if(o?.userData.id){choose(o.userData.id);document.querySelector('#info').textContent=o.userData.info}}});
+function toast(s){let t=document.querySelector('#toast');t.textContent=s;t.style.opacity=1;clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.opacity=0,1800)}
+// Acid/base strong acid-strong base teaching curve, with idealized concentration model.
+const C=.1,Va=.025,Cb=.1,veq=25;let volume=0;
+function calcPH(v){let nb=Cb*v/1000,na=C*Va,tot=Va+v/1000,d=na-nb;if(Math.abs(d)<1e-10)return 7;return d>0?-Math.log10(d/tot):14+Math.log10((-d)/tot)}
+function update(){let ph=calcPH(volume);document.querySelector('#volume').value=volume;document.querySelector('#volLabel').textContent=volume.toFixed(2)+' mL';document.querySelector('#ph').textContent=ph.toFixed(2);document.querySelector('#state').textContent=volume<24?'酸过量区域 · 溶液呈酸性':volume<26?'等当点附近 · pH 急剧变化':'碱过量区域 · 溶液呈碱性';drawChart()}
+function drawChart(){let c=document.querySelector('#chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#36515e';ctx.lineWidth=1;for(let i=0;i<=4;i++){let y=10+i*(h-25)/4;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-8,y);ctx.stroke()}ctx.fillStyle='#9db2bd';ctx.font='18px Arial';ctx.fillText('pH',4,18);ctx.fillText('mL',w-35,h-2);let pts=[];for(let v=0;v<=50;v+=.25){let p=Math.max(0,Math.min(14,calcPH(v)));pts.push([35+v/50*(w-48),h-15-p/14*(h-30)])}ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.strokeStyle='#77d7e8';ctx.lineWidth=4;ctx.stroke();let x=35+volume/50*(w-48);ctx.strokeStyle='#e9c77a';ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,h-15);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e9c77a';ctx.beginPath();ctx.arc(x,h-15-Math.max(0,Math.min(14,calcPH(volume)))/14*(h-30),6,0,Math.PI*2);ctx.fill()}
+document.querySelector('#volume').addEventListener('input',e=>{volume=+e.target.value;update()});document.querySelector('#add').addEventListener('click',()=>{volume=Math.min(50,volume+1);update()});document.querySelector('#reset').addEventListener('click',()=>{volume=0;update();toast('实验数据已重置')});
+document.querySelector('#report').addEventListener('click',()=>{let p=calcPH(volume);document.querySelector('#reportText').innerHTML=`实验编号：EXP-001<br>实验类型：强酸–强碱滴定教学模型<br>虚拟滴加体积：${volume.toFixed(2)} mL<br>模拟 pH：${p.toFixed(2)}<br>理论等当体积：25.00 mL<br><br>说明：采用理想强酸强碱模型，未考虑活度系数、温度变化、液接电势和仪器误差。结果仅用于教学演示。`;document.querySelector('#modal').style.display='grid'});
+document.querySelector('#close').onclick=()=>document.querySelector('#modal').style.display='none';
+document.querySelector('#copy').onclick=()=>{let s=document.querySelector('#reportText').innerText;navigator.clipboard?.writeText(s);toast('摘要已复制')};
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+update();choose('beaker');
+let deferredInstall=null;
+const installButton=document.querySelector('#installApp');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installButton.style.display='inline-block'});
+installButton.addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;installButton.style.display='none'});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body></html>

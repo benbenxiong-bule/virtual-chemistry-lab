@@ -1,0 +1,11 @@
+{
+  "name": "Virtual Chemistry Lab",
+  "short_name": "VCL",
+  "description": "大学级虚拟化学实验室交互原型",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#08131b",
+  "theme_color": "#08131b",
+  "orientation": "any",
+  "icons": []
+}
