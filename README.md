@@ -2,6 +2,10 @@
 
 大学级综合化学实验室的跨平台 Web 3D 原型，面向电脑与手机浏览器。
 
+**线上地址**：https://benbenxiong-bule.github.io/virtual-chemistry-lab/
+
+由 GitHub Actions 从 `main` 分支自动部署（工作流：`Deploy VCL to GitHub Pages`），强制 HTTPS。
+
 ## 本地运行
 
 需要 Python 3：
@@ -35,6 +39,19 @@ npx serve .
 - 响应式电脑/手机布局
 - 可安装式 Web App 基础配置（PWA manifest 与 service worker）
 - 强酸–强碱滴定理想化教学曲线、体积调节、pH 读数与实验摘要
+
+## 站点图标
+
+根目录下的图标文件与 `manifest.webmanifest` 中的 `icons` 对应：
+
+| 文件 | 尺寸 | 用途 |
+|---|---|---|
+| `favicon-32.png` | 32×32 | 浏览器标签页图标 |
+| `apple-touch-icon.png` | 180×180 | iOS 添加到主屏幕 |
+| `icon-192.png` | 192×192 | PWA 安装图标（Android/桌面） |
+| `icon-512.png` | 512×512 | PWA 启动图与安装图标，另作 `maskable` 声明 |
+
+图标为 AI 生成的原创插图（深色底 + 青色烧瓶），可按需替换为自有品牌素材；替换时保持文件名与尺寸不变，无需改动 HTML 与 manifest。1024×1024 源图保存在根目录 `icon-source.png`，便于导出其他尺寸。
 
 ## 当前限制
 - 当前 3D 仪器为程序化几何模型，不是高精度 CAD/扫描模型
